@@ -36,7 +36,24 @@ swift run
 
 Xcode ile açmak isterseniz `Package.swift` dosyasını Xcode'da açmanız yeterli.
 
-> Uygulama ad-hoc imzalıdır. Başka bir Mac'e kopyalarsanız ilk açılışta Finder'da sağ tık → **Aç** demeniz gerekebilir.
+## DMG olarak paylaşma
+
+```bash
+./scripts/make-dmg.sh
+```
+
+`dist/Doviz-1.0.0.dmg` oluşur (Apple Silicon + Intel). İçinde uygulama ve Uygulamalar kısayolu vardır; alıcı sürükleyip bırakır.
+
+- **İmzasız (ücretsiz):** Alıcı ilk açılışta macOS uyarısı görür. Uygulamayı Uygulamalar'a taşıdıktan sonra *Sistem Ayarları → Gizlilik ve Güvenlik → Yine de Aç* demesi ya da `xattr -dr com.apple.quarantine "/Applications/Döviz.app"` çalıştırması gerekir.
+- **İmzalı ve onaylı (Apple Developer Program, yıllık ücretli):** Uyarısız açılır.
+  ```bash
+  xcrun notarytool store-credentials doviz-notary --apple-id <apple-id> --team-id <TAKIMID> --password <uygulamaya-özel-parola>
+  SIGN_IDENTITY="Developer ID Application: Ad Soyad (TAKIMID)" NOTARY_PROFILE=doviz-notary ./scripts/make-dmg.sh
+  ```
+
+DMG'yi GitHub'da *Releases → Draft a new release* sayfasından ekleyerek bağlantıyla paylaşabilirsiniz.
+
+> `build-app.sh` ile oluşturulan uygulama varsayılan olarak ad-hoc imzalıdır. Başka bir Mac'e kopyalarsanız ilk açılışta Finder'da sağ tık → **Aç** demeniz gerekebilir.
 
 ## Proje yapısı
 

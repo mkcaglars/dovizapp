@@ -1,4 +1,6 @@
+import AppKit
 import Foundation
+import ServiceManagement
 import SwiftUI
 
 @MainActor
@@ -24,6 +26,12 @@ final class ConverterModel: ObservableObject {
     @Published private(set) var lastFetch: Date?
     @Published private(set) var isLoading = false
     @Published private(set) var errorMessage: String?
+
+    // MARK: Arayüz durumu
+
+    @Published private(set) var justCopied = false
+    @Published private(set) var launchAtLogin = SMAppService.mainApp.status == .enabled
+    @Published private(set) var launchAtLoginError: String?
 
     /// Kurlar bu aralıkla otomatik yenilenir.
     private let refreshInterval: TimeInterval = 30 * 60
@@ -125,6 +133,31 @@ final class ConverterModel: ObservableObject {
                 ? "Kurlar alınamadı: \(error.localizedDescription)"
                 : "Güncellenemedi, kayıtlı kurlar gösteriliyor."
         }
+    }
+
+    func copyToClipboard(_ text: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        justCopied = true
+        Task {
+            try? await Task.sleep(nanoseconds: 1_200_000_000)
+            justCopied = false
+        }
+    }
+
+    /// Oturum açılışında başlatma (yalnızca .app paketi olarak çalışırken etkili).
+    func setLaunchAtLogin(_ enabled: Bool) {
+        do {
+            if enabled {
+                try SMAppService.mainApp.register()
+            } else {
+                try SMAppService.mainApp.unregister()
+            }
+            launchAtLoginError = nil
+        } catch {
+            launchAtLoginError = "Ayarlanamadı: \(error.localizedDescription)"
+        }
+        launchAtLogin = SMAppService.mainApp.status == .enabled
     }
 
     private func startAutoRefresh() {

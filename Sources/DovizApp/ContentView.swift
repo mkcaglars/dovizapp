@@ -1,11 +1,9 @@
 import AppKit
-import ServiceManagement
 import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject private var model: ConverterModel
     @FocusState private var amountFocused: Bool
-    @State private var copied = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -92,9 +90,9 @@ struct ContentView: View {
                     .minimumScaleFactor(0.5)
                 Spacer(minLength: 4)
                 Button {
-                    copy(Currency.format(result))
+                    model.copyToClipboard(Currency.format(result))
                 } label: {
-                    Image(systemName: copied ? "checkmark" : "doc.on.doc")
+                    Image(systemName: model.justCopied ? "checkmark" : "doc.on.doc")
                 }
                 .buttonStyle(.borderless)
                 .help("Sonucu kopyala (⇧⌘C)")
@@ -181,7 +179,13 @@ struct ContentView: View {
             }
 
             Toggle("Kuru menü çubuğunda göster", isOn: $model.showRateInMenuBar)
-            LaunchAtLoginToggle()
+            Toggle("Oturum açılışında başlat", isOn: Binding(
+                get: { model.launchAtLogin },
+                set: { model.setLaunchAtLogin($0) }
+            ))
+            if let error = model.launchAtLoginError {
+                Text(error).font(.caption2).foregroundStyle(.red)
+            }
 
             HStack {
                 Spacer()
@@ -191,46 +195,5 @@ struct ContentView: View {
         }
         .toggleStyle(.checkbox)
         .font(.callout)
-    }
-
-    @MainActor
-    private func copy(_ text: String) {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(text, forType: .string)
-        copied = true
-        Task {
-            try? await Task.sleep(nanoseconds: 1_200_000_000)
-            copied = false
-        }
-    }
-}
-
-/// Oturum açılışında başlatma (yalnızca .app paketi olarak çalışırken etkili).
-struct LaunchAtLoginToggle: View {
-    @State private var enabled = SMAppService.mainApp.status == .enabled
-    @State private var error: String?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Toggle("Oturum açılışında başlat", isOn: Binding(
-                get: { enabled },
-                set: { newValue in
-                    do {
-                        if newValue {
-                            try SMAppService.mainApp.register()
-                        } else {
-                            try SMAppService.mainApp.unregister()
-                        }
-                        error = nil
-                    } catch {
-                        self.error = "Ayarlanamadı: \(error.localizedDescription)"
-                    }
-                    enabled = SMAppService.mainApp.status == .enabled
-                }
-            ))
-            if let error {
-                Text(error).font(.caption2).foregroundStyle(.red)
-            }
-        }
     }
 }
